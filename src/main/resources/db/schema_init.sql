@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS `origin`;
+CREATE TABLE `origin`
+(
+    id      BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    name    VARCHAR(50) NULL DEFAULT NULL COMMENT '名称',
+    deleted INT         NULL DEFAULT 0 COMMENT '逻辑删除',
+    PRIMARY KEY (id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = UTF8MB4
+  AUTO_INCREMENT = 0
+    COMMENT = '原初';

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.javasample.mapper.OriginMapper">
+    <resultMap type="Origin" id="OriginResult">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="deleted" column="deleted"/>
+    </resultMap>
+
+    <sql id="selectVo">
+        select id, name, deleted
+        from origin
+    </sql>
+
+    <select id="list" parameterType="Origin" resultMap="OriginResult">
+        <include refid="selectVo"/>
+        <where>
+            AND deleted = 0
+            <if test="id != null and id != ''">
+                AND `id` = #{id}
+            </if>
+            <if test="name != null and name != ''">
+                AND `name` like concat('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+
+    <insert id="add">
+        insert into origin (name)
+        values (#{name})
+    </insert>
+
+    <update id="edit">
+        update origin
+        <set>
+            <if test="name != null">name=#{name},</if>
+        </set>
+        where id=#{id}
+    </update>
+
+    <select id="detail" resultMap="OriginResult">
+        <include refid="selectVo"/>
+        WHERE deleted = 0 and id = #{originId}
+    </select>
+
+    <update id="delete">
+        update origin
+        set deleted = 1
+        where id = #{originId}
+    </update>
+
+    <delete id="physicallyDelete">
+        delete
+        from origin
+        where `id` = #{originId}
+    </delete>
+
+    <insert id="batchAdd" parameterType="java.util.List">
+        insert into origin (name)
+        <foreach item="item" index="index" collection="originList"
+                 open="values " separator=", " close=" " nullable="true">
+            (#{item.name})
+        </foreach>
+    </insert>
+</mapper>
