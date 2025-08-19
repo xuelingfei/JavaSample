@@ -34,6 +34,7 @@
         <lombok.version>1.18.38</lombok.version>
         <mybatis.version>3.0.4</mybatis.version>
         <mybatis-plus.version>3.5.12</mybatis-plus.version>
+        <mybatis-plus-jsqlparser.version>3.5.12</mybatis-plus-jsqlparser.version>
         <mybatis-plus-join.version>1.5.3</mybatis-plus-join.version>
         <mysql-connector-j.version>9.3.0</mysql-connector-j.version>
 
@@ -88,6 +89,12 @@
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
             <version>${mybatis-plus.version}</version>
+        </dependency>
+        <!--mybatis-plus-jsqlparser，分页、多租户等插件自3.5.9版本起已移至此模块中-->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+            <version>${mybatis-plus-jsqlparser.version}</version>
         </dependency>
         <!--MyBatis Plus Join Boot Starter 简化多表关联查询-->
         <!-- https://mvnrepository.com/artifact/com.github.yulichang/mybatis-plus-join-boot-starter -->

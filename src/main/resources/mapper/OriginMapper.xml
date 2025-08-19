@@ -16,12 +16,12 @@
     <select id="list" parameterType="Origin" resultMap="OriginResult">
         <include refid="selectVo"/>
         <where>
-            AND deleted = 0
+            and deleted = 0
             <if test="id != null and id != ''">
-                AND `id` = #{id}
+                and `id` = #{id}
             </if>
             <if test="name != null and name != ''">
-                AND `name` like concat('%', #{name}, '%')
+                and `name` like concat('%', #{name}, '%')
             </if>
         </where>
     </select>
@@ -41,7 +41,7 @@
 
     <select id="detail" resultMap="OriginResult">
         <include refid="selectVo"/>
-        WHERE deleted = 0 and id = #{originId}
+        where deleted = 0 and id = #{originId}
     </select>
 
     <update id="delete">

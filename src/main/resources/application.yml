@@ -14,10 +14,15 @@ mybatis-plus:
   type-aliases-package: com.example.javasample
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
+    # MyBatis 配置
+    map-underscore-to-camel-case: true
     # 如果项目无日志框架，可以考虑指定为 org.apache.ibatis.logging.stdout.StdOutImpl (请勿在实际生产中使用).
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
+    # 全局配置
     db-config:
+      # 数据库配置
+      id-type: auto # 使用数据库自增 ID 作为主键
       logic-delete-field: deleted # 全局逻辑删除字段名
       logic-delete-value: 1 # 逻辑已删除值
       logic-not-delete-value: 0 # 逻辑未删除值
