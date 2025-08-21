@@ -11,7 +11,7 @@ Java + Spring Boot + MyBatis
 ## 目录结构
 
 ~~~
-javasample
+JavaSample
 ├── src/main
 |    ├── java/com.example.javasample
 |    |    ├── config                 // 配置文件
@@ -26,16 +26,17 @@ javasample
 │    |    |    ├── Comment           // 评论
 │    |    |    ├── Tag               // 标签
 │    |    |    ├── PostTag           // 博文和标签关联关系
-│    |    |    └── Vehicle           // 交通工具
-│    |    |         ├── Car          // 轿车
-│    |    |         ├── SUV          // SUV
-│    |    |         └── MPV          // MPV
+│    |    |    ├── Vehicle           // 交通工具
+│    |    |    |    ├── Car          // 轿车
+│    |    |    |    ├── Van          // 面包车
+│    |    |    |    └── Truck        // 卡车
+|    |    |    └── Book              // 书籍
 |    |    ├── mapper                 // mapper 接口
 |    |    ├── service                // 服务层接口
 │    |    |    └── impl              // 接口实现
 |    |    └── JavaSampleApplication  // 启动类
 │    └── resources
-│         ├── db
+│         ├── sql
 │         |    ├── data.sql          // 初始化数据
 │         |    └── schema.sql        // 数据库表结构
 │         ├── mapper                 // mapper 映射文件
