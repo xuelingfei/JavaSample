@@ -8,7 +8,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serial;
 
 /**
- * Tenant
+ * 租户
  *
  * @author Kylin
  */

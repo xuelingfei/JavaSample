@@ -8,7 +8,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serial;
 
 /**
- * UserDO
+ * 用户
  *
  * @author Kylin
  */

@@ -33,4 +33,32 @@ public class TenantController {
         return tenantService.list(tenant);
     }
 
+    @ApiOperationSupport(order = 2)
+    @Operation(summary = "新增", description = "")
+    @PostMapping("/add")
+    public int add(@ParameterObject TenantDO tenant) {
+        return tenantService.add(tenant);
+    }
+
+    @ApiOperationSupport(order = 3)
+    @Operation(summary = "编辑", description = "")
+    @PutMapping("/edit")
+    public int edit(@ParameterObject TenantDO tenant) {
+        return tenantService.edit(tenant);
+    }
+
+    @ApiOperationSupport(order = 4)
+    @Operation(summary = "删除", description = "")
+    @DeleteMapping("/delete/{tenantId}")
+    public int delete(@PathVariable Long tenantId) {
+        return tenantService.delete(tenantId);
+    }
+
+    @ApiOperationSupport(order = 5)
+    @Operation(summary = "物理删除", description = "")
+    @DeleteMapping("/physicallyDelete/{tenantId}")
+    public int physicallyDelete(@PathVariable Long tenantId) {
+        return tenantService.physicallyDelete(tenantId);
+    }
+
 }

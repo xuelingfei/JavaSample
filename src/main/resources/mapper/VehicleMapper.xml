@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.javasample.mapper.VehicleMapper">
+
+    <!-- Car 的结果映射 -->
+    <resultMap id="carResult" type="CarDO">
+        <result property="doorCount" column="door_count"/>
+    </resultMap>
+
+    <!-- Van 的结果映射 -->
+    <resultMap id="vanResult" type="VanDO">
+        <result property="powerSlidingDoor" column="power_sliding_door"/>
+    </resultMap>
+
+    <!-- Truck 的结果映射 -->
+    <resultMap id="truckResult" type="TruckDO">
+        <result property="boxVolume" column="box_volume"/>
+    </resultMap>
+
+    <resultMap id="vehicleResult" type="VehicleDO">
+        <id property="id" column="id"/>
+        <result property="year" column="year"/>
+        <discriminator javaType="int" column="vehicle_type">
+            <case value="1" resultMap="carResult"/>
+            <case value="2" resultMap="vanResult"/>
+            <case value="3" resultMap="truckResult"/>
+        </discriminator>
+    </resultMap>
+
+    <sql id="selectVo">
+        select id, year, vehicle_type, door_count, power_sliding_door, box_volume
+        from vehicle
+    </sql>
+
+    <select id="list" parameterType="VehicleDO" resultMap="vehicleResult">
+        <include refid="selectVo"/>
+        <where>
+            <if test="id != null and id != ''">
+                and `id` = #{id}
+            </if>
+            <if test="year != null and year != ''">
+                and `year` = #{year}
+            </if>
+            <if test="vehicleType != null and vehicleType != ''">
+                and `vehicle_type` = #{vehicleType}
+            </if>
+        </where>
+    </select>
+
+</mapper>

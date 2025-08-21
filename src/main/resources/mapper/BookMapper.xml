@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.javasample.mapper.BookMapper">
+
+    <resultMap id="bookResult" type="BookDO">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="authorId" column="author_id"/>
+        <result property="tenantId" column="tenant_id"/>
+        <result property="deleted" column="deleted"/>
+    </resultMap>
+
+    <select id="listPage" parameterType="BookDO" resultMap="bookResult">
+        SELECT id, name, author_id, tenant_id
+        FROM book
+    </select>
+
+</mapper>

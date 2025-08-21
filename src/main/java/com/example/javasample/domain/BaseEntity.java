@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * BaseEntity 基类
+ * 基类
  *
  * @author Kylin
  */
