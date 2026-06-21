@@ -1,23 +1,23 @@
 package com.example.javasample.utils;
 
-import com.microsoft.playwright.Browser;
-import com.microsoft.playwright.BrowserContext;
-import com.microsoft.playwright.BrowserType;
-import com.microsoft.playwright.Page;
-import com.microsoft.playwright.Playwright;
-import com.microsoft.playwright.options.LoadState;
-import com.microsoft.playwright.options.ScreenshotType;
+import io.github.bonigarcia.wdm.WebDriverManager;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 /**
- * 网页截图工具类（基于Playwright，无需外部浏览器驱动）
+ * 网页截图工具类
  *
  * @author Kylin
  */
@@ -25,14 +25,27 @@ import java.nio.file.Path;
 public class ScreenshotUtils {
 
     /**
-     * 默认超时时间（毫秒）
+     * 浏览器类型枚举
      */
-    private static final double DEFAULT_TIMEOUT = 30000;
+    public enum BrowserType {
+        CHROME,
+        FIREFOX
+    }
 
     /**
-     * 默认页面加载等待时间（毫秒）
+     * 默认窗口宽度
      */
-    private static final int DEFAULT_WAIT_AFTER_LOAD = 1000;
+    private static final int DEFAULT_WIDTH = 1920;
+
+    /**
+     * 默认窗口高度
+     */
+    private static final int DEFAULT_HEIGHT = 1080;
+
+    /**
+     * 默认页面加载超时时间（秒）
+     */
+    private static final int DEFAULT_TIMEOUT_SECONDS = 30;
 
     /**
      * 生成网页截图并返回字节数组
@@ -41,59 +54,41 @@ public class ScreenshotUtils {
      * @return PNG格式的截图字节数组
      */
     public static byte[] captureScreenshot(String url) {
-        return captureScreenshot(url, false);
+        return captureScreenshot(url, BrowserType.CHROME);
     }
 
     /**
      * 生成网页截图并返回字节数组
      *
-     * @param url      网页地址
-     * @param fullPage 是否截取整页（滚动到底部）
+     * @param url         网页地址
+     * @param browserType 浏览器类型
      * @return PNG格式的截图字节数组
      */
-    public static byte[] captureScreenshot(String url, boolean fullPage) {
-        try (Playwright playwright = Playwright.create()) {
-            Browser browser = playwright.chromium().launch(
-                    new BrowserType.LaunchOptions().setHeadless(true)
-            );
-            BrowserContext context = browser.newContext(
-                    new Browser.NewContextOptions()
-                            .setViewportSize(1920, 1080)
-            );
-            Page page = context.newPage();
-            page.setDefaultTimeout(DEFAULT_TIMEOUT);
+    public static byte[] captureScreenshot(String url, BrowserType browserType) {
+        return captureScreenshot(url, browserType, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+    }
 
-            page.navigate(url);
-            page.waitForLoadState(LoadState.NETWORKIDLE);
-            page.waitForTimeout(DEFAULT_WAIT_AFTER_LOAD);
-
-            return page.screenshot(
-                    new Page.ScreenshotOptions()
-                            .setFullPage(fullPage)
-                            .setType(ScreenshotType.PNG)
-            );
+    /**
+     * 生成网页截图并返回字节数组
+     *
+     * @param url         网页地址
+     * @param browserType 浏览器类型
+     * @param width       窗口宽度
+     * @param height      窗口高度
+     * @return PNG格式的截图字节数组
+     */
+    public static byte[] captureScreenshot(String url, BrowserType browserType, int width, int height) {
+        WebDriver driver = null;
+        try {
+            driver = createWebDriver(browserType, width, height);
+            driver.get(url);
+            waitForPageLoad(driver);
+            return ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+        } finally {
+            if (driver != null) {
+                driver.quit();
+            }
         }
-    }
-
-    /**
-     * 生成网页截图并返回输入流
-     *
-     * @param url 网页地址
-     * @return PNG格式的截图输入流
-     */
-    public static InputStream captureScreenshotAsStream(String url) {
-        return new ByteArrayInputStream(captureScreenshot(url));
-    }
-
-    /**
-     * 生成网页截图并返回输入流
-     *
-     * @param url      网页地址
-     * @param fullPage 是否截取整页
-     * @return PNG格式的截图输入流
-     */
-    public static InputStream captureScreenshotAsStream(String url, boolean fullPage) {
-        return new ByteArrayInputStream(captureScreenshot(url, fullPage));
     }
 
     /**
@@ -105,20 +100,35 @@ public class ScreenshotUtils {
      * @throws IOException 文件写入异常
      */
     public static File captureScreenshotToFile(String url, String filePath) throws IOException {
-        return captureScreenshotToFile(url, false, filePath);
+        return captureScreenshotToFile(url, BrowserType.CHROME, filePath);
     }
 
     /**
      * 生成网页截图并保存到文件
      *
-     * @param url      网页地址
-     * @param fullPage 是否截取整页
-     * @param filePath 保存文件路径
+     * @param url         网页地址
+     * @param browserType 浏览器类型
+     * @param filePath    保存文件路径
      * @return 截图文件
      * @throws IOException 文件写入异常
      */
-    public static File captureScreenshotToFile(String url, boolean fullPage, String filePath) throws IOException {
-        byte[] screenshotBytes = captureScreenshot(url, fullPage);
+    public static File captureScreenshotToFile(String url, BrowserType browserType, String filePath) throws IOException {
+        return captureScreenshotToFile(url, browserType, DEFAULT_WIDTH, DEFAULT_HEIGHT, filePath);
+    }
+
+    /**
+     * 生成网页截图并保存到文件
+     *
+     * @param url         网页地址
+     * @param browserType 浏览器类型
+     * @param width       窗口宽度
+     * @param height      窗口高度
+     * @param filePath    保存文件路径
+     * @return 截图文件
+     * @throws IOException 文件写入异常
+     */
+    public static File captureScreenshotToFile(String url, BrowserType browserType, int width, int height, String filePath) throws IOException {
+        byte[] screenshotBytes = captureScreenshot(url, browserType, width, height);
         Path path = Path.of(filePath);
         Files.createDirectories(path.getParent());
         Files.write(path, screenshotBytes);
@@ -133,71 +143,105 @@ public class ScreenshotUtils {
      * @throws IOException 文件写入异常
      */
     public static File captureScreenshotToTempFile(String url) throws IOException {
-        return captureScreenshotToTempFile(url, false);
+        return captureScreenshotToTempFile(url, BrowserType.CHROME);
     }
 
     /**
      * 生成网页截图并保存到临时文件
      *
-     * @param url      网页地址
-     * @param fullPage 是否截取整页
+     * @param url         网页地址
+     * @param browserType 浏览器类型
      * @return 截图临时文件
      * @throws IOException 文件写入异常
      */
-    public static File captureScreenshotToTempFile(String url, boolean fullPage) throws IOException {
-        byte[] screenshotBytes = captureScreenshot(url, fullPage);
+    public static File captureScreenshotToTempFile(String url, BrowserType browserType) throws IOException {
+        return captureScreenshotToTempFile(url, browserType, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+    }
+
+    /**
+     * 生成网页截图并保存到临时文件
+     *
+     * @param url         网页地址
+     * @param browserType 浏览器类型
+     * @param width       窗口宽度
+     * @param height      窗口高度
+     * @return 截图临时文件
+     * @throws IOException 文件写入异常
+     */
+    public static File captureScreenshotToTempFile(String url, BrowserType browserType, int width, int height) throws IOException {
+        byte[] screenshotBytes = captureScreenshot(url, browserType, width, height);
         Path tempFile = Files.createTempFile("screenshot-", ".png");
         Files.write(tempFile, screenshotBytes);
         return tempFile.toFile();
     }
 
     /**
-     * 生成网页截图并保存到指定路径（直接使用Playwright的saveScreenshot方法）
+     * 创建WebDriver实例
      *
-     * @param url      网页地址
-     * @param filePath 保存文件路径
-     * @return 截图文件
+     * @param browserType 浏览器类型
+     * @param width       窗口宽度
+     * @param height      窗口高度
+     * @return WebDriver实例
      */
-    public static File captureScreenshotToPath(String url, String filePath) {
-        return captureScreenshotToPath(url, false, filePath);
+    private static WebDriver createWebDriver(BrowserType browserType, int width, int height) {
+        switch (browserType) {
+            case FIREFOX:
+                return createFirefoxDriver(width, height);
+            case CHROME:
+            default:
+                return createChromeDriver(width, height);
+        }
     }
 
     /**
-     * 生成网页截图并保存到指定路径（直接使用Playwright的saveScreenshot方法）
+     * 创建Chrome WebDriver
      *
-     * @param url      网页地址
-     * @param fullPage 是否截取整页
-     * @param filePath 保存文件路径
-     * @return 截图文件
+     * @param width  窗口宽度
+     * @param height 窗口高度
+     * @return Chrome WebDriver
      */
-    public static File captureScreenshotToPath(String url, boolean fullPage, String filePath) {
-        try (Playwright playwright = Playwright.create()) {
-            Browser browser = playwright.chromium().launch(
-                    new BrowserType.LaunchOptions().setHeadless(true)
-            );
-            BrowserContext context = browser.newContext(
-                    new Browser.NewContextOptions()
-                            .setViewportSize(1920, 1080)
-            );
-            Page page = context.newPage();
-            page.setDefaultTimeout(DEFAULT_TIMEOUT);
+    private static WebDriver createChromeDriver(int width, int height) {
+        WebDriverManager.chromedriver().setup();
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--headless=new");
+        options.addArguments("--no-sandbox");
+        options.addArguments("--disable-dev-shm-usage");
+        options.addArguments("--disable-gpu");
+        options.addArguments("--window-size=" + width + "," + height);
+        WebDriver driver = new ChromeDriver(options);
+        driver.manage().window().setSize(new Dimension(width, height));
+        return driver;
+    }
 
-            page.navigate(url);
-            page.waitForLoadState(LoadState.NETWORKIDLE);
-            page.waitForTimeout(DEFAULT_WAIT_AFTER_LOAD);
+    /**
+     * 创建Firefox WebDriver
+     *
+     * @param width  窗口宽度
+     * @param height 窗口高度
+     * @return Firefox WebDriver
+     */
+    private static WebDriver createFirefoxDriver(int width, int height) {
+        WebDriverManager.firefoxdriver().setup();
+        FirefoxOptions options = new FirefoxOptions();
+        options.addArguments("-headless");
+        WebDriver driver = new FirefoxDriver(options);
+        driver.manage().window().setSize(new Dimension(width, height));
+        return driver;
+    }
 
-            Path path = Path.of(filePath);
-            Files.createDirectories(path.getParent());
-
-            page.screenshot(
-                    new Page.ScreenshotOptions()
-                            .setPath(path)
-                            .setFullPage(fullPage)
-                            .setType(ScreenshotType.PNG)
-            );
-            return path.toFile();
-        } catch (IOException e) {
-            throw new RuntimeException("截图保存失败: " + filePath, e);
+    /**
+     * 等待页面加载完成
+     *
+     * @param driver WebDriver实例
+     */
+    private static void waitForPageLoad(WebDriver driver) {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(DEFAULT_TIMEOUT_SECONDS));
+        wait.until(ExpectedConditions.jsReturnsValue("return document.readyState === 'complete'"));
+        // 额外等待一小段时间，确保动态内容加载完成
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }
