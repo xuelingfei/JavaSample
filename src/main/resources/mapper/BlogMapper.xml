@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.javasample.mapper.BlogMapper">
+
+    <resultMap id="authorResult" type="UserDO">
+        <id property="id" column="author_id"/>
+        <result property="name" column="author_username"/>
+        <result property="email" column="author_email"/>
+    </resultMap>
+
+    <resultMap id="blogResult" type="BlogDO">
+        <id property="id" column="blog_id"/>
+        <result property="title" column="blog_title"/>
+        <result property="tenantId" column="blog_tenant_id"/>
+        <result property="deleted" column="blog_deleted"/>
+        <result property="authorId" column="blog_author_id"/>
+        <result property="coAuthorId" column="blog_co_author_id"/>
+        <association property="author" column="blog_author_id" javaType="UserDO" resultMap="authorResult"/>
+        <association property="coAuthor" column="blog_co_author_id" resultMap="authorResult" columnPrefix="co_"/>
+        <collection property="posts" ofType="PostDO">
+            <id property="id" column="post_id"/>
+            <result property="subject" column="post_subject"/>
+            <result property="section" column="post_section"/>
+            <result property="draft" column="post_draft"/>
+            <result property="body" column="post_body"/>
+            <result property="authorId" column="post_author_id"/>
+            <association property="author" column="post_author_id" javaType="UserDO" resultMap="authorResult"/>
+            <collection property="comments" ofType="CommentDO">
+                <id property="id" column="comment_id"/>
+                <result property="content" column="comment_content"/>
+                <result property="authorId" column="comment_author_id"/>
+                <association property="author" column="comment_author_id" javaType="UserDO" resultMap="authorResult"/>
+            </collection>
+            <collection property="tags" ofType="TagDO">
+                <id property="id" column="tag_id"/>
+                <result property="name" column="tag_name"/>
+            </collection>
+        </collection>
+    </resultMap>
+
+    <sql id="selectVo">
+        select B.id           as blog_id,
+               B.title        as blog_title,
+               B.tenant_id    as blog_tenant_id,
+               B.deleted      as blog_deleted,
+               B.author_id    as blog_author_id,
+               A.id           as author_id,
+               A.name         as author_username,
+               A.email        as author_email,
+               B.co_author_id as blog_co_author_id,
+               CA.id          as co_author_id,
+               CA.name        as co_author_username,
+               CA.email       as co_author_email,
+               P.id           as post_id,
+               P.blog_id      as post_blog_id,
+               P.author_id    as post_author_id,
+               P.subject      as post_subject,
+               P.section      as post_section,
+               P.draft        as post_draft,
+               P.body         as post_body,
+               C.id           as comment_id,
+               C.content      as comment_content,
+               C.post_id      as comment_post_id,
+               C.author_id    as comment_author_id,
+               T.id           as tag_id,
+               T.name         as tag_name
+        from blog B
+                 left outer join user A on A.id = B.author_id
+                 left outer join user CA on CA.id = B.co_author_id
+                 left outer join post P on B.id = P.blog_id
+                 left outer join comment C on P.id = C.post_id
+                 left outer join post_tag PT on PT.post_id = P.id
+                 left outer join tag T on T.id = PT.tag_id
+    </sql>
+
+    <select id="list" parameterType="BlogDO" resultMap="blogResult">
+        <include refid="selectVo"/>
+        <where>
+            and A.deleted = 0 and B.deleted = 0
+            <if test="id != null and id != ''">
+                and B.`id` = #{id}
+            </if>
+            <if test="title != null and title != ''">
+                and B.`title` like concat('%', #{title}, '%')
+            </if>
+            <if test="tenantId != null and tenantId != ''">
+                and B.`tenant_id` like concat('%', #{tenantId}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="detail" resultMap="blogResult">
+        <include refid="selectVo"/>
+        where A.deleted = 0 and B.deleted = 0 and B.id = #{blogId}
+    </select>
+
+    <insert id="batchAdd" parameterType="java.util.List">
+        insert into blog (title, author_id, tenant_id)
+        <foreach item="item" index="index" collection="blogList"
+                 open="values " separator=", " close=" " nullable="true">
+            (#{item.title}, #{item.authorId}, #{item.tenantId})
+        </foreach>
+    </insert>
+
+</mapper>

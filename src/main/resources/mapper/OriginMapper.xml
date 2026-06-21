@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.javasample.mapper.OriginMapper">
+
+    <resultMap type="Origin" id="OriginResult">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="deleted" column="deleted"/>
+    </resultMap>
+
+    <sql id="selectVo">
+        select id, name, deleted
+        from origin
+    </sql>
+
+    <select id="list" parameterType="Origin" resultMap="OriginResult">
+        <include refid="selectVo"/>
+        <!--where 元素只会在子元素返回任何内容的情况下才插入 “where” 子句，若子句的开头为 “and” 或 “or”，where 元素也会将它们去除。-->
+        <where>
+            and deleted = 0
+            <if test="id != null and id != ''">
+                and `id` = #{id} # and 不能省
+            </if>
+            <if test="name != null and name != ''">
+                and `name` like concat('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+
+    <insert id="add">
+        insert into origin (name)
+        values (#{name})
+    </insert>
+
+    <update id="edit">
+        update origin
+        <set>
+            <if test="name != null">name=#{name},</if>
+        </set>
+        where id=#{id}
+    </update>
+
+    <select id="detail" resultMap="OriginResult">
+        <include refid="selectVo"/>
+        where deleted = 0 and id = #{originId}
+    </select>
+
+    <update id="delete">
+        update origin
+        set deleted = 1
+        where id = #{originId}
+    </update>
+
+    <delete id="physicallyDelete">
+        delete
+        from origin
+        where `id` = #{originId}
+    </delete>
+
+    <insert id="batchAdd" parameterType="java.util.List">
+        insert into origin (name)
+        <foreach item="item" index="index" collection="originList"
+                 open="values " separator=", " close=" " nullable="true">
+            (#{item.name})
+        </foreach>
+    </insert>
+
+</mapper>
